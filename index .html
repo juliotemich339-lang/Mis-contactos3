@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mis Contactos</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: Arial, sans-serif; padding: 10px; background: #f0f0f0; }
+        .header { background: #2196F3; color: white; padding: 15px; text-align: center; margin-bottom: 15px; border-radius: 8px; }
+        .controles { display: flex; gap: 8px; margin-bottom: 15px; flex-wrap: wrap; }
+        .controles input { flex: 1; min-width: 120px; padding: 12px; border: 1px solid #ddd; border-radius: 6px; font-size: 16px; }
+        .controles button { padding: 12px 15px; border: none; border-radius: 6px; background: #4CAF50; color: white; font-size: 14px; font-weight: bold; }
+        .btn-danger { background: #f44336 !important; }
+        .contacto { background: white; margin-bottom: 15px; padding: 15px; border-radius: 8px; border: 1px solid #ddd; }
+        .contacto-header { font-weight: bold; color: #2196F3; margin-bottom: 15px; font-size: 20px; text-align: center; background: #e3f2fd; padding: 10px; border-radius: 6px; }
+        .seccion { margin-bottom: 15px; }
+        .seccion-titulo { font-weight: bold; color: #666; margin-bottom: 10px; font-size: 16px; border-bottom: 2px solid #eee; padding-bottom: 5px; }
+        .campo { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+        .campo label { font-weight: bold; color: #333; min-width: 90px; font-size: 14px; }
+        .campo input { flex: 1; padding: 10px; border: 1px solid #ccc; border-radius: 4px; font-size: 14px; }
+        .campo textarea { flex: 1; padding: 10px; border: 1px solid #ccc; border-radius: 4px; font-size: 14px; min-height: 60px; resize: vertical; }
+        .botones { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 8px; margin-top: 15px; }
+        .botones button { padding: 10px; border: none; border-radius: 4px; font-weight: bold; font-size: 12px; }
+        .btn-llamar1 { background: #2196F3; color: white; }
+        .btn-llamar2 { background: #009688; color: white; }
+        .btn-llamar3 { background: #795548; color: white; }
+        .btn-borrar { background: #ff5722; color: white; }
+        .contador { text-align: center; margin-bottom: 15px; font-weight: bold; color: #555; font-size: 16px; }
+        .destacado { background-color: #fff9c4 !important; border-color: #ffc107 !important; }
+        .oculto { display: none; }
+        .ayuda-busqueda { text-align: center; margin-bottom: 10px; color: #666; font-size: 14px; }
+        .resaltado { background-color: #ffeb3b; padding: 2px 4px; border-radius: 3px; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🏠 Mis Contactos por Casa</h1>
+        <p>99 casas con contactos, características y vehículos</p>
+    </div>
+
+    <div class="controles">
+        <input type="text" id="buscar" placeholder="🔍 Buscar por casa, nombre, teléfono, características, vehículos o placas..." onkeyup="buscarContactos()">
+        <button onclick="limpiarBusqueda()">Ver todas</button>
+        <button class="btn-danger" onclick="confirmarLimpiar()">🗑️ Limpiar todo</button>
+    </div>
+
+    <div class="ayuda-busqueda">
+        <small>💡 Puedes buscar por: número de casa, nombres, teléfonos, características de la casa, tipo de vehículo, placas, colores, etc.</small>
+    </div>
+
+    <div class="contador" id="contador">Casas con datos: 0/99</div>
+
+    <div id="lista"></div>
+
+    <script>
+        let contactos = [];
+        
+        // Inicializar cuando carga la página
+        window.onload = function() {
+            cargarDatos();
+            mostrarTodos();
+        };
+        
+        function cargarDatos() {
+            const guardados = localStorage.getItem('contactos_casas_v4');
+            if (guardados) {
+                contactos = JSON.parse(guardados);
+                // Actualizar estructura si es versión anterior
+                contactos.forEach(contacto => {
+                    if (!contacto.caracteristicas) contacto.caracteristicas = '';
+                    if (!contacto.vehiculos) contacto.vehiculos = '';
+                });
+            } else {
+                // Crear 99 casas numeradas con todos los campos
+                for (let i = 1; i <= 99; i++) {
+                    contactos.push({
+                        id: i,
+                        casa: i,
+                        nombres: ['', '', ''],
+                        telefonos: ['', '', ''],
+                        caracteristicas: '',
+                        vehiculos: ''
+                    });
+                }
+                guardarDatos();
+            }
+        }
+        
+        function guardarDatos() {
+            localStorage.setItem('contactos_casas_v4', JSON.stringify(contactos));
+            actualizarContador();
+        }
+        
+        function actualizarContador() {
+            let casasConDatos = 0;
+            contactos.forEach(contacto => {
+                const tieneNombres = contacto.nombres.some(nombre => nombre.trim() !== '');
+                const tieneTelefonos = contacto.telefonos.some(telefono => telefono.trim() !== '');
+                const tieneCaracteristicas = contacto.caracteristicas && contacto.caracteristicas.trim() !== '';
+                const tieneVehiculos = contacto.vehiculos && contacto.vehiculos.trim() !== '';
+                
+                if (tieneNombres || tieneTelefonos || tieneCaracteristicas || tieneVehiculos) {
+                    casasConDatos++;
+                }
+            });
+            document.getElementById('contador').innerHTML = `Casas con datos: ${casasConDatos}/99`;
+        }
+        
+        function mostrarTodos() {
+            const lista = document.getElementById('lista');
+            lista.innerHTML = '';
+            
+            contactos.forEach((contacto, i) => {
+                const div = document.createElement('div');
+                div.className = 'contacto';
+                div.innerHTML = `
+                    <div class="contacto-header">🏠 Casa ${contacto.casa}</div>
+                    
+                    <div class="seccion">
+                        <div class="seccion-titulo">👥 Nombres</div>
+                        <div class="campo">
+                            <label>Nombre 1:</label>
+                            <input type="text" value="${contacto.nombres[0]}" 
+                                   onchange="actualizar(${i}, 'nombres', 0, this.value)" 
+                                   placeholder="Primer nombre...">
+                        </div>
+                        <div class="campo">
+                            <label>Nombre 2:</label>
+                            <input type="text" value="${contacto.nombres[1]}" 
+                                   onchange="actualizar(${i}, 'nombres', 1, this.value)" 
+                                   placeholder="Segundo nombre...">
+                        </div>
+                        <div class="campo">
+                            <label>Nombre 3:</label>
+                            <input type="text" value="${contacto.nombres[2]}" 
+                                   onchange="actualizar(${i}, 'nombres', 2, this.value)" 
+                                   placeholder="Tercer nombre...">
+                        </div>
+                    </div>
+                    
+                    <div class="seccion">
+                        <div class="seccion-titulo">📞 Teléfonos</div>
+                        <div class="campo">
+                            <label>Teléfono 1:</label>
+                            <input type="tel" value="${contacto.telefonos[0]}" 
+                                   onchange="actualizar(${i}, 'telefonos', 0, this.value)" 
+                                   placeholder="Primer teléfono...">
+                        </div>
+                        <div class="campo">
+                            <label>Teléfono 2:</label>
+                            <input type="tel" value="${contacto.telefonos[1]}" 
+                                   onchange="actualizar(${i}, 'telefonos', 1, this.value)" 
+                                   placeholder="Segundo teléfono...">
+                        </div>
+                        <div class="campo">
+                            <label>Teléfono 3:</label>
+                            <input type="tel" value="${contacto.telefonos[2]}" 
+                                   onchange="actualizar(${i}, 'telefonos', 2, this.value)" 
+                                   placeholder="Tercer teléfono...">
+                        </div>
+                    </div>
+
+                    <div class="seccion">
+                        <div class="seccion-titulo">🏡 Características</div>
+                        <div class="campo">
+                            <label>Descripción:</label>
+                            <textarea value="${contacto.caracteristicas || ''}" 
+                                     onchange="actualizarTexto(${i}, 'caracteristicas', this.value)" 
+                                     placeholder="Ej: Casa de 2 pisos, portón café, jardín al frente, reja blanca...">${contacto.caracteristicas || ''}</textarea>
+                        </div>
+                    </div>
+
+                    <div class="seccion">
+                        <div class="seccion-titulo">🚗 Vehículos</div>
+                        <div class="campo">
+                            <label>Descripción:</label>
+                            <textarea value="${contacto.vehiculos || ''}" 
+                                     onchange="actualizarTexto(${i}, 'vehiculos', this.value)" 
+                                     placeholder="Ej: Toyota Corolla rojo placa ABC123, Honda CRV blanca placa XYZ789...">${contacto.vehiculos || ''}</textarea>
+                        </div>
+                    </div>
+                    
+                    <div class="botones">
+                        <button class="btn-llamar1" onclick="llamar('${contacto.telefonos[0]}')" 
+                                ${!contacto.telefonos[0] ? 'disabled' : ''}>📞 Tel 1</button>
+                        <button class="btn-llamar2" onclick="llamar('${contacto.telefonos[1]}')" 
+                                ${!contacto.telefonos[1] ? 'disabled' : ''}>📞 Tel 2</button>
+                        <button class="btn-llamar3" onclick="llamar('${contacto.telefonos[2]}')" 
+                                ${!contacto.telefonos[2] ? 'disabled' : ''}>📞 Tel 3</button>
+                        <button class="btn-borrar" onclick="borrarCasa(${i})">🗑️ Limpiar</button>
+                    </div>
+                `;
+                lista.appendChild(div);
+            });
+            actualizarContador();
+        }
+        
+        function actualizar(indice, campo, posicion, valor) {
+            contactos[indice][campo][posicion] = valor;
+            guardarDatos();
+        }
+
+        function actualizarTexto(indice, campo, valor) {
+            contactos[indice][campo] = valor;
+            guardarDatos();
+        }
+        
+        function llamar(telefono) {
+            if (telefono && telefono.trim() !== '') {
+                window.location.href = 'tel:' + telefono;
+            } else {
+                alert('No hay número de teléfono para llamar');
+            }
+        }
+        
+        function borrarCasa(indice) {
+            if (confirm(`¿Limpiar todos los datos de la Casa ${contactos[indice].casa}?`)) {
+                contactos[indice].nombres = ['', '', ''];
+                contactos[indice].telefonos = ['', '', ''];
+                contactos[indice].caracteristicas = '';
+                contactos[indice].vehiculos = '';
+                guardarDatos();
+                mostrarTodos();
+            }
+        }
+        
+        function confirmarLimpiar() {
+            if (confirm('¿Borrar TODOS los datos de TODAS las casas?')) {
+                contactos.forEach(contacto => {
+                    contacto.nombres = ['', '', ''];
+                    contacto.telefonos = ['', '', ''];
+                    contacto.caracteristicas = '';
+                    contacto.vehiculos = '';
+                });
+                guardarDatos();
+                mostrarTodos();
+                alert('Todos los datos borrados. Las 99 casas están limpias.');
+            }
+        }
+        
+        function buscarContactos() {
+            const texto = document.getElementById('buscar').value.toLowerCase().trim();
+            const items = document.querySelectorAll('.contacto');
+            
+            if (texto === '') {
+                items.forEach(item => {
+                    item.classList.remove('oculto', 'destacado');
+                    // Remover resaltados previos
+                    const resaltados = item.querySelectorAll('.resaltado');
+                    resaltados.forEach(resaltado => {
+                        resaltado.outerHTML = resaltado.innerHTML;
+                    });
+                });
+                return;
+            }
+            
+            items.forEach((item, indice) => {
+                const contacto = contactos[indice];
+                let encontrado = false;
+                
+                // Buscar en número de casa
+                if (contacto.casa.toString().includes(texto)) {
+                    encontrado = true;
+                }
+                
+                // Buscar en nombres
+                contacto.nombres.forEach(nombre => {
+                    if (nombre.toLowerCase().includes(texto)) {
+                        encontrado = true;
+                    }
+                });
+                
+                // Buscar en teléfonos
+                contacto.telefonos.forEach(telefono => {
+                    if (telefono.toLowerCase().includes(texto)) {
+                        encontrado = true;
+                    }
+                });
+                
+                // Buscar en características
+                if (contacto.caracteristicas && contacto.caracteristicas.toLowerCase().includes(texto)) {
+                    encontrado = true;
+                }
+                
+                // Buscar en vehículos (incluyendo placas)
+                if (contacto.vehiculos && contacto.vehiculos.toLowerCase().includes(texto)) {
+                    encontrado = true;
+                }
+                
+                if (encontrado) {
+                    item.classList.remove('oculto');
+                    item.classList.add('destacado');
+                    // Resaltar el texto encontrado
+                    resaltarTexto(item, texto);
+                } else {
+                    item.classList.add('oculto');
+                    item.classList.remove('destacado');
+                }
+            });
+        }
+        
+        function resaltarTexto(elemento, texto) {
+            // Remover resaltados previos
+            const resaltados = elemento.querySelectorAll('.resaltado');
+            resaltados.forEach(resaltado => {
+                resaltado.outerHTML = resaltado.innerHTML;
+            });
+            
+            // Buscar y resaltar en inputs y textareas
+            const inputs = elemento.querySelectorAll('input, textarea');
+            inputs.forEach(input => {
+                const valor = input.value.toLowerCase();
+                if (valor.includes(texto)) {
+                    // Resaltar visualmente el campo que contiene la coincidencia
+                    input.style.borderColor = '#ffc107';
+                    input.style.borderWidth = '2px';
+                    setTimeout(() => {
+                        input.style.borderColor = '';
+                        input.style.borderWidth = '';
+                    }, 3000);
+                }
+            });
+            
+            // Resaltar en el header de la casa si coincide
+            const header = elemento.querySelector('.contacto-header');
+            if (header && header.textContent.toLowerCase().includes(texto)) {
+                header.style.backgroundColor = '#ffeb3b';
+                setTimeout(() => {
+                    header.style.backgroundColor = '';
+                }, 3000);
+            }
+        }
+        
+        function limpiarBusqueda() {
+            document.getElementById('buscar').value = '';
+            const items = document.querySelectorAll('.contacto');
+            items.forEach(item => {
+                item.classList.remove('oculto', 'destacado');
+                // Limpiar estilos de resaltado
+                const inputs = item.querySelectorAll('input, textarea');
+                inputs.forEach(input => {
+                    input.style.borderColor = '';
+                    input.style.borderWidth = '';
+                });
+                const header = item.querySelector('.contacto-header');
+                if (header) {
+                    header.style.backgroundColor = '';
+                }
+            });
+        }
+    </script>
+</body>
+</html>
